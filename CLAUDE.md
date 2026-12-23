@@ -18,3 +18,11 @@ A small practice repo, not a packaged project: there is no build system, test su
 ```
 
 No tests exist; verify changes by running the script with sample arguments, including the error paths (negative weight/price, hours <= 0).
+
+## Conventions
+
+- Currency defaults to DKK.
+- Show all amounts with 2 decimals, using "." as thousand separator and "," as decimal separator (e.g. `1.234,50`). If the decimals are `00`, omit them (e.g. `125`, not `125,00`).
+- Default output language is English.
+- Date format is `dd.mm.yyyy`.
+- Always run the tool once before committing.
