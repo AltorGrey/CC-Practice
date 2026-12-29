@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 A small practice repo, not a packaged project: there is no build system, test suite, linter, README or dependency manifest. The code is standalone Python scripts using only the standard library, run in a local `.venv` (git-ignored, Windows layout: `.venv\Scripts\python.exe`).
 
-- `filament.py` — the one real tool: a CLI that computes the material cost of a 3D print. `material_cost()` and `grams_per_hour()` are pure functions; `main()` handles argparse, validation (via `parser.error`) and output. The optional `hours` argument adds print time and g/h throughput to the output.
+- `filament.py` — the one real tool: a CLI that computes the material cost of a 3D print. `material_cost()` and `grams_per_hour()` are pure functions; `main()` handles argparse, validation (via `parser.error`) and output. The optional `hours` argument adds print time and g/h throughput to the output. Every successful run appends a row (date, weight, price, cost) to `history.csv` (git-ignored, raw numbers); `--history` shows the last 10 on screen with a Total row.
 - `hello.py` — a one-line permissions smoke test.
 - `what is this*` (`.txt`, `.csv`, `.xlsx`, `.docx`) — unrelated sample/scratch data files (a Danish poem, a multiplication table); not used by any code.
 
@@ -15,6 +15,7 @@ A small practice repo, not a packaged project: there is no build system, test su
 ```powershell
 .venv\Scripts\python.exe filament.py <weight_grams> <price_per_kg> [print_hours]
 .venv\Scripts\python.exe filament.py 125 22.50 3.5   # example
+.venv\Scripts\python.exe filament.py --history       # last 10 prints
 ```
 
 No tests exist; verify changes by running the script with sample arguments, including the error paths (negative weight/price, hours <= 0).
