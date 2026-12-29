@@ -21,6 +21,9 @@ EXPORT_FILE = Path(__file__).with_name("history.xlsx")
 HISTORY_FIELDS =["date", "weight_g", "price_per_kg", "cost_dkk"]
 BOLD_UNDERLINE = "\033[1;4m"
 RESET = "\033[0m"
+# Alternating row colors: black text on near-white / light blue, so rows stay readable on any terminal theme.
+ROW_STYLES = ["\033[30;48;5;255m", "\033[30;48;5;153m"]
+EXCEL_ROW_FILLS = ["FFFFFF", "DDEBF7"]
 
 
 def material_cost(weight_g: float, price_per_kg: float) -> float:
@@ -68,20 +71,22 @@ def show_history(rows: list[dict]) -> None:
     total = ["Total", fmt_amount(total_weight), "", fmt_amount(total_cost)]
     widths = [max(len(line[i]) for line in [headers, *body, total]) for i in range(4)]
 
-    def line(cells: list[str], style: str = "") -> str:
+    def line(cells: list[str], style: str = "", band: bool = False) -> str:
         parts = [cells[0].ljust(widths[0])] + [c.rjust(w) for c, w in zip(cells[1:], widths[1:])]
+        if band:  # one unbroken colored stripe across the whole row
+            return f"{style}{'  '.join(parts)}{RESET}"
         return "  ".join(f"{style}{p}{RESET if style else ''}" for p in parts)
 
     print(line(headers, BOLD_UNDERLINE))
-    for b in body:
-        print(line(b))
+    for i, b in enumerate(body):
+        print(line(b, ROW_STYLES[i % 2], band=True))
     print(line(total))
 
 
 def export_excel(rows: list[dict], path: Path = EXPORT_FILE) -> None:
     """Write rows to a printable xlsx: bold+underlined headers and a Total row of summed values."""
     from openpyxl import Workbook  # imported here so the rest of the tool works without openpyxl
-    from openpyxl.styles import Font
+    from openpyxl.styles import Font, PatternFill
 
     wb = Workbook()
     ws = wb.active
@@ -106,6 +111,10 @@ def export_excel(rows: list[dict], path: Path = EXPORT_FILE) -> None:
     for row in ws.iter_rows(min_row=2, max_row=total_row, min_col=2, max_col=4):
         for cell in row:
             cell.number_format = "#,##0.00"
+    for i, row in enumerate(ws.iter_rows(min_row=2, max_row=last, max_col=4)):
+        fill = PatternFill("solid", fgColor=EXCEL_ROW_FILLS[i % 2])
+        for cell in row:
+            cell.fill = fill
     for col, width in zip("ABCD", (14, 12, 16, 12)):
         ws.column_dimensions[col].width = width
 
