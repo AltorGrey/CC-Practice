@@ -79,7 +79,7 @@ def show_history(rows: list[dict]) -> None:
 
 
 def export_excel(rows: list[dict], path: Path = EXPORT_FILE) -> None:
-    """Write rows to a printable xlsx: bold+underlined headers and a Total row of SUM formulas."""
+    """Write rows to a printable xlsx: bold+underlined headers and a Total row of summed values."""
     from openpyxl import Workbook  # imported here so the rest of the tool works without openpyxl
     from openpyxl.styles import Font
 
@@ -93,8 +93,10 @@ def export_excel(rows: list[dict], path: Path = EXPORT_FILE) -> None:
     last = len(rows) + 1
     total_row = last + 1
     ws.cell(total_row, 1, "Total")
-    ws.cell(total_row, 2, f"=SUM(B2:B{last})")  # price/kg is not summed: a sum of prices is meaningless
-    ws.cell(total_row, 4, f"=SUM(D2:D{last})")
+    # Plain values, not =SUM() formulas: openpyxl can't calculate, so formulas show
+    # empty in viewers that don't recalculate. Price/kg is not summed (meaningless).
+    ws.cell(total_row, 2, round(sum(float(r["weight_g"]) for r in rows), 2))
+    ws.cell(total_row, 4, round(sum(float(r["cost_dkk"]) for r in rows), 2))
 
     header_font = Font(bold=True, underline="single")
     for cell in ws[1]:
