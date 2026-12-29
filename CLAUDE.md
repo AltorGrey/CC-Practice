@@ -30,3 +30,4 @@ No tests exist; verify changes by running the script with sample arguments, incl
 - Always run the tool once before committing.
 - Keep explanations short and add the reason behind them. Pitch them for someone who is a beginner with Claude, but adjust to your own evaluation of the user's current skill level.
 - If a change is more than a minor fix, commit the current state first, before starting the change.
+- When presenting a plan, start with a three-line plain-English summary, then the technical detail.
