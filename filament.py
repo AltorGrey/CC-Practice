@@ -3,8 +3,10 @@
 Usage:
     python filament.py <weight_grams> <price_per_kg> [print_hours]
     python filament.py --history
+    python filament.py --export
 
-Each calculation is logged to history.csv; --history shows the last 10.
+Each calculation is logged to history.csv; --history shows the last 10 and
+--export writes them to history.xlsx (needs openpyxl).
 
 Example:
     python filament.py 125 22.50 3.5
@@ -15,7 +17,8 @@ from datetime import date
 from pathlib import Path
 
 HISTORY_FILE = Path(__file__).with_name("history.csv")
-HISTORY_FIELDS = ["date", "weight_g", "price_per_kg", "cost_dkk"]
+EXPORT_FILE = Path(__file__).with_name("history.xlsx")
+HISTORY_FIELDS =["date", "weight_g", "price_per_kg", "cost_dkk"]
 BOLD_UNDERLINE = "\033[1;4m"
 RESET = "\033[0m"
 
@@ -75,14 +78,63 @@ def show_history(rows: list[dict]) -> None:
     print(line(total))
 
 
+def export_excel(rows: list[dict], path: Path = EXPORT_FILE) -> None:
+    """Write rows to a printable xlsx: bold+underlined headers and a Total row of SUM formulas."""
+    from openpyxl import Workbook  # imported here so the rest of the tool works without openpyxl
+    from openpyxl.styles import Font
+
+    wb = Workbook()
+    ws = wb.active
+    ws.title = "History"
+    ws.append(["Date", "Weight g", "Price DKK/kg", "Cost DKK"])
+    for r in rows:
+        ws.append([r["date"], float(r["weight_g"]), float(r["price_per_kg"]), float(r["cost_dkk"])])
+
+    last = len(rows) + 1
+    total_row = last + 1
+    ws.cell(total_row, 1, "Total")
+    ws.cell(total_row, 2, f"=SUM(B2:B{last})")  # price/kg is not summed: a sum of prices is meaningless
+    ws.cell(total_row, 4, f"=SUM(D2:D{last})")
+
+    header_font = Font(bold=True, underline="single")
+    for cell in ws[1]:
+        cell.font = header_font
+    for cell in ws[total_row]:
+        cell.font = Font(bold=True)
+    for row in ws.iter_rows(min_row=2, max_row=total_row, min_col=2, max_col=4):
+        for cell in row:
+            cell.number_format = "#,##0.00"
+    for col, width in zip("ABCD", (14, 12, 16, 12)):
+        ws.column_dimensions[col].width = width
+
+    ws.page_setup.orientation = "portrait"
+    ws.page_setup.fitToWidth = 1
+    ws.page_setup.fitToHeight = 0
+    ws.sheet_properties.pageSetUpPr.fitToPage = True
+    wb.save(path)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Print the material cost of a 3D print.")
     parser.add_argument("weight", type=float, nargs="?", help="print weight in grams")
     parser.add_argument("price", type=float, nargs="?", help="spool price per kilo")
     parser.add_argument("hours", type=float, nargs="?", help="print time in hours (optional, adds g/h)")
     parser.add_argument("--history", action="store_true", help="show the last 10 prints and exit")
+    parser.add_argument("--export", action="store_true", help="write the last 10 prints to history.xlsx and exit")
     args = parser.parse_args()
 
+    if args.export:
+        rows = read_last(10)
+        if not rows:
+            parser.exit(0, "No history yet.\n")
+        try:
+            export_excel(rows)
+        except ImportError:
+            parser.error("--export needs openpyxl: pip install -r requirements.txt")
+        except PermissionError:
+            parser.error(f"cannot write {EXPORT_FILE.name}: close it in Excel and try again")
+        print(f"Exported {len(rows)} prints to {EXPORT_FILE.name}")
+        return
     if args.history:
         rows = read_last(10)
         if not rows:
